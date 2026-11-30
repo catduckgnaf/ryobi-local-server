@@ -1,4 +1,4 @@
-"""Regression fixtures from the sanitized October 21 opener capture."""
+"""Regression fixtures from sanitized opener captures."""
 import base64
 import json
 
@@ -55,6 +55,43 @@ async def test_captured_light_status_reaches_ha(tmp_path, monkeypatch):
     assert device.light_state is True
     assert ha.messages[-1]["method"] == "wskAttributeUpdateNtfy"
     assert ha.messages[-1]["params"]["garageLight_7.lightState"] == {"value": 1}
+
+
+@pytest.mark.parametrize("offset,field,other_field,attribute", [
+    (1, "safety", "motion", "sensorFlag"),
+    (13, "motion", "safety", "motionSensor"),
+])
+async def test_captured_sensor_transitions_reach_ha(
+    offset, field, other_field, attribute, tmp_path, monkeypatch,
+):
+    from server import state
+    from server.routes import _handle_opener_message
+
+    monkeypatch.setattr(state, "_STATE_FILE", str(tmp_path / "state.json"))
+    store = StateStore()
+    device = GarageDoorState(device_id="fixture", **{other_field: True})
+    store.add_device(device)
+    ha = Socket()
+    store.add_ws_client(ha)
+    status = bytearray([0xfe] * 14)
+    for value, active, message_count in (
+        (1, True, 1),
+        (0xfe, True, 1),
+        (0xff, True, 1),
+        (0, False, 2),
+    ):
+        status[offset] = value
+        await _handle_opener_message(Socket(), json.dumps({
+            "method": "srvSetModuleStatus", "params": {
+                "msgType": 17, "moduleType": 5, "portId": 7,
+                "moduleMsg": base64.b64encode(status).decode(),
+            },
+        }), "fixture", store)
+        assert getattr(device, field) is active
+        assert getattr(device, other_field) is True
+        assert len(ha.messages) == message_count
+        assert ha.messages[-1]["method"] == "wskAttributeUpdateNtfy"
+        assert ha.messages[-1]["params"][f"garageDoor_7.{attribute}"] == {"value": int(active)}
 
 
 @pytest.mark.parametrize("index,value,expected", [
