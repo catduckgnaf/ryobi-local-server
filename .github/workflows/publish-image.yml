@@ -1,0 +1,83 @@
+name: Publish Ryobi Local Server
+
+on:
+  schedule:
+    - cron: '17 9 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: publish-ryobi-local-server
+  cancel-in-progress: false
+
+env:
+  IMAGE_NAME: ghcr.io/${{ github.repository }}
+  UPSTREAM_REPO: catduckgnaf/ryobi-local-server
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check for a new upstream revision
+        id: upstream
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          upstream_sha="$(git ls-remote --exit-code "https://github.com/$UPSTREAM_REPO.git" refs/heads/main | cut -f1)"
+          [[ "$upstream_sha" =~ ^[0-9a-f]{40}$ ]]
+
+          package_name="${IMAGE_NAME##*/}"
+          if published_tags="$(gh api --paginate "/user/packages/container/$package_name/versions?per_page=100" \
+            --jq '.[].metadata.container.tags[]?' 2>&1)"; then
+            if grep -Fxq "$upstream_sha" <<< "$published_tags"; then
+              printf 'Upstream revision %s is already published.\n' "$upstream_sha"
+              exit 0
+            fi
+          elif [[ "$published_tags" != *"(HTTP 404)"* ]]; then
+            printf '%s\n' "$published_tags" >&2
+            exit 1
+          fi
+          printf 'sha=%s\n' "$upstream_sha" >> "$GITHUB_OUTPUT"
+
+      - name: Fetch upstream source
+        if: steps.upstream.outputs.sha != ''
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          repository: ${{ env.UPSTREAM_REPO }}
+          ref: ${{ steps.upstream.outputs.sha }}
+          path: upstream
+          persist-credentials: false
+
+      - name: Set up QEMU
+        if: steps.upstream.outputs.sha != ''
+        uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4
+
+      - name: Set up Docker Buildx
+        if: steps.upstream.outputs.sha != ''
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
+
+      - name: Log in to GHCR
+        if: steps.upstream.outputs.sha != ''
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+
+      - name: Build and publish
+        if: steps.upstream.outputs.sha != ''
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
+        with:
+          context: upstream
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: |
+            ${{ env.IMAGE_NAME }}:latest
+            ${{ env.IMAGE_NAME }}:${{ steps.upstream.outputs.sha }}
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ steps.upstream.outputs.sha }}
