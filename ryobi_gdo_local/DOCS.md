@@ -115,7 +115,7 @@ Home Assistant does not have to use `tti.tiwiconnect.com`. Only the opener needs
 https://ryobi.example.home
 ```
 
-The integration then uses HTTPS for the REST calls and `wss://` for the WebSocket, so nothing between Home Assistant and the server travels unencrypted. The proxy must pass WebSocket upgrades through. Do not point this at port 443 on the server itself. That listener is the opener's legacy TLS endpoint, and its certificate is not issued for your name. The opener still needs the `tti.tiwiconnect.com` DNS override and port 443, as above.
+The integration uses HTTPS for REST calls and `wss://` for the WebSocket between Home Assistant and the proxy. TLS terminates at the proxy; the HTTP connection from the proxy to the server is unencrypted. If that backend hop crosses a network, protect it with a trusted private network or an encrypted tunnel, or configure separately supported TLS for the backend if end-to-end encryption is required. The proxy must pass WebSocket upgrades through. Do not point this at port 443 on the server itself. That listener is the opener's legacy TLS endpoint, and its certificate is not issued for your name. The opener still needs the `tti.tiwiconnect.com` DNS override and port 443, as above.
 
 Thanks to @baroldgene for this tip from his k3s setup.
 
