@@ -1,3 +1,9 @@
+## 1.3.0 (2026-11-30)
+
+- New: Motion and safety-beam (obstruction) telemetry are decoded in local mode, so the `ryobi_gdo` Motion and Safety Sensor entities now follow the opener. Both come from the module 5 / port 7 status frame: obstruction is byte 1 and motion is byte 13. Only 0 and 1 are applied; 0xfe (unchanged in a sparse frame) and other values are ignored. Captured and contributed by @baroldgene in #18. Thank you!
+- New: A multi-arch Docker image (`linux/amd64`, `linux/arm64`) is published to `ghcr.io/catduckgnaf/ryobi-local-server` on every push to `main`, tagged `latest`, the release version and the commit SHA (#18). The compose file now pulls it, so a plain Docker install no longer needs a local build.
+- No `ryobi_gdo` integration release is needed. It already reads `motionSensor` and `sensorFlag`.
+
 ## 1.2.9 (2026-11-01)
 
 - Door CLOSE is now sent to the opener as `////AP8=`. This frame is inferred, not captured. The captured OPEN frame is `ff ff ff 01 ff`, and light commands use 01 for on and 00 for off, so CLOSE sets byte 3 to 0. It matches `doorCommand 0 = close`, which the `ryobi_gdo` HACS integration and the archived knowledge base (2026-08-29) already document.

@@ -98,6 +98,15 @@ export RYOBI_HOST_IP=192.168.x.x   # this machine's LAN address, not a container
 docker compose up -d
 ```
 
+Compose pulls the prebuilt image `ghcr.io/catduckgnaf/ryobi-local-server` (`linux/amd64` and `linux/arm64`), which is published from every push to `main`. Tags are `latest`, the release version (for example `1.3.0`) and the full commit SHA. To pin or roll back, set the tag before starting:
+
+```bash
+export RYOBI_IMAGE_TAG=1.3.0
+docker compose pull && docker compose up -d
+```
+
+To build from your checkout instead, run `docker compose up -d --build`. The clone is still needed either way, because the DNS container mounts `docker/dns-entrypoint.sh` and the server reads `config/config.yaml`.
+
 `ryobi-dns` is the same dnsmasq the add-on runs. Point the router's LAN DNS server at `RYOBI_HOST_IP`. Compose publishes port 80 for Home Assistant and port 443 for the opener. The opener uses TLS on 443 after the name lookup. Then:
 
 ```bash
