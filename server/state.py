@@ -99,8 +99,11 @@ class StateStore:
                     # 2 -> closed 0 (position 94 -> 0).
                     updates["door_state"] = (
                         str(data[5]) if data[5] in (0, 1, 2, 3, 4) else "unknown")
-                if data[9] != 0xfe:
-                    updates["door_position"] = data[9]
+                # Live position and the opener's stored upper travel limit.
+                if data[7] not in (0xfe, 0xff):
+                    updates["door_position"] = data[7]
+                if 0 < data[9] < 0xfe:
+                    updates["max_door_position"] = data[9]
                 if data[10] in (0, 1):
                     updates["vacation_mode"] = bool(data[10])
                 if data[13] in (0, 1):
@@ -457,8 +460,6 @@ class StateStore:
                 data[device_id] = {
                     "device_name": dev.device_name,
                     "door_state": dev.door_state,
-                    "door_position": dev.door_position,
-                    "max_door_position": dev.max_door_position,
                     "motor_status": dev.motor_status,
                     "light_state": dev.light_state,
                     "battery_level": dev.battery_level,
@@ -498,6 +499,9 @@ class StateStore:
                     )
                     continue
                 for field_name, value in saved.items():
+                    # Older snapshots mixed up these fields. Wait for fresh telemetry.
+                    if field_name in ("door_position", "max_door_position"):
+                        continue
                     if field_name == "modules" and isinstance(value, dict) and value:
                         dev.modules.update(value)
                     elif hasattr(dev, field_name) and field_name not in ("device_id", "modules"):

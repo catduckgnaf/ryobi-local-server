@@ -101,14 +101,23 @@ async def test_captured_sensor_transitions_reach_ha(
     (5, 0, {"door_state": "0", "door_state_raw": 0, "door_moving": False}),
     (5, 2, {"door_state": "2", "door_state_raw": 2, "door_moving": False}),
     (5, 9, {"door_state": "unknown", "door_state_raw": 9, "door_moving": False}),
-    (9, 94, {"door_position": 94}),
+    (7, 94, {"door_position": 94}),
+    (7, 0, {"door_position": 0}),
+    (7, 0xfe, {"door_position": 18}),
+    (7, 0xff, {"door_position": 18}),
+    (9, 81, {"door_position": 18, "max_door_position": 81}),
+    (9, 0, {"max_door_position": 82}),
+    (9, 0xfe, {"max_door_position": 82}),
+    (9, 0xff, {"max_door_position": 82}),
 ])
 async def test_sparse_door_status_never_infers_unknown_states(index, value, expected, tmp_path, monkeypatch):
     from server import state
 
     monkeypatch.setattr(state, "_STATE_FILE", str(tmp_path / "state.json"))
     store = StateStore()
-    device = GarageDoorState(device_id="fixture", light_state=True)
+    device = GarageDoorState(
+        device_id="fixture", light_state=True, door_position=18, max_door_position=82,
+    )
     store.add_device(device)
     data = bytearray([0xfe] * 14)
     data[index] = value
@@ -121,8 +130,30 @@ async def test_sparse_door_status_never_infers_unknown_states(index, value, expe
     assert device.light_state is True
     # Building the HA representation must also tolerate unknown direction/state.
     dtm = device.build_device_type_map()
+    if "door_position" in expected:
+        assert dtm["garageDoor_7"]["at"]["doorPosition"]["value"] == expected["door_position"]
+    if "max_door_position" in expected:
+        assert dtm["garageDoor_7"]["at"]["maxDoorPosition"]["value"] == expected["max_door_position"]
     if expected.get("door_state") == "unknown":
         assert dtm["garageDoor_7"]["at"]["doorState"]["value"] is None
+
+
+async def test_position_waits_for_live_telemetry_after_restart(tmp_path, monkeypatch):
+    from server import state
+
+    state_file = tmp_path / "state.json"
+    monkeypatch.setattr(state, "_STATE_FILE", str(state_file))
+    state_file.write_text(json.dumps({"fixture": {
+        "door_position": 81, "max_door_position": 93, "light_state": True,
+    }}))
+    store = StateStore()
+    device = GarageDoorState(device_id="fixture")
+    store.add_device(device)
+    await store.load_persisted()
+
+    assert device.light_state is True
+    assert device.door_position is None
+    assert device.max_door_position is None
 
 
 @pytest.mark.parametrize("module_type,port,data,field,expected", [

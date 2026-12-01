@@ -201,6 +201,12 @@ Verified 2026-11-01 on a GD200 (firmware 1.0.7) with no Ryobi cloud. "Telemetry"
 | Vacation mode | 5 / 7 | Wall keypad lock state, captured on 2026-12-01 | On and off, captured from the Ryobi cloud with opener confirmation |
 | Microphone | unknown | No | Rejected |
 
+The GD200 reports raw door position in byte index 7 of its 14-byte status
+reports. During travel, the captured opener sent a new reading about every
+1.5 seconds. The readings are raw travel units. Byte index 9 reports the
+stored upper limit as `maxDoorPosition`, which can vary by installation.
+The server waits for fresh position telemetry after startup.
+
 Rejected commands return an error and change nothing. They are not guessed. Mapping the rest is tracked in the GitHub issues.
 
 ---

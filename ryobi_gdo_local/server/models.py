@@ -38,8 +38,8 @@ class GarageDoorState:
     door_state: str = "0"
     door_state_raw: int | None = None
     door_moving: bool = False
-    door_position: int = 1
-    max_door_position: int = 93
+    door_position: int | None = None
+    max_door_position: int | None = None
     motor_status: int = 1
 
     # Accessory states
