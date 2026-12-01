@@ -85,6 +85,9 @@ class StateStore:
             except (KeyError, ValueError, TypeError, binascii.Error):
                 return
             if raw_params.get("moduleType") == 5 and raw_params.get("portId") == 7 and len(data) == 14:
+                # Sparse frames leave untouched sensor fields at 0xfe.
+                if data[1] in (0, 1):
+                    updates["safety"] = bool(data[1])
                 if data[3] in (0, 1):
                     updates["light_state"] = bool(data[3])
                 if data[5] != 0xfe:
@@ -98,6 +101,8 @@ class StateStore:
                         str(data[5]) if data[5] in (0, 1, 2, 3, 4) else "unknown")
                 if data[9] != 0xfe:
                     updates["door_position"] = data[9]
+                if data[13] in (0, 1):
+                    updates["motion"] = bool(data[13])
             elif raw_params.get("moduleType") == 6 and raw_params.get("portId") == 8 and len(data) == 1:
                 if data[0] <= 100:
                     updates["battery_level"] = data[0]
