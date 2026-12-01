@@ -4,6 +4,8 @@
 - New: Live door position and the opener's stored upper travel limit are decoded (byte 7 and byte 9 of the same frame) and published as `doorPosition` and `maxDoorPosition`, so the `ryobi_gdo` 1.0.1 Current Position, Percent Open and Max Door Position sensors work in local mode. Decoded and contributed by @baroldgene in #21. Thank you again, Barry!
 - Fix: Position is no longer restored from an old snapshot at startup (older snapshots stored the wrong byte); the server waits for fresh telemetry instead. Position starts unknown rather than a made-up default.
 - Position-only updates (about every 1.5 seconds while the door moves) are still pushed to Home Assistant but no longer rewrite the state file each time.
+- Docs: the feature map explains the position counter (including the one-unit drift at each end) and when the opener reports a door fault.
+- The 2024 capture of the Ryobi cloud web app moved here from the archived `Ryobi-local-http` repository, under `tests/fixtures/tti.tiwiconnect.com` (#22).
 - Tests: offline tests cover the new decoding, sparse `0xfe`/`0xff` frames, the captured Vacation Mode frames and position-only updates.
 - Pair with `ryobi_gdo` 1.0.1 for the new position and Door Fault entities.
 
