@@ -84,6 +84,8 @@ DNS is required. The door and Home Assistant look up `tti.tiwiconnect.com`. This
 
 The `http://` does not skip DNS. DNS turns the name into your machine. The prefix makes Home Assistant use port 80. Without it, Home Assistant uses HTTPS and rejects the certificate the add-on generates.
 
+If you already run a reverse proxy with a valid certificate for a name of your own, Home Assistant can use `https://<that name>` instead, and its traffic stays encrypted. Only the opener needs `tti.tiwiconnect.com`. See [HTTPS from Home Assistant through your own name](ryobi_gdo_local/DOCS.md#optional-https-from-home-assistant-through-your-own-name).
+
 Step by step, including a port-53 clash with an existing AdGuard: [add-on documentation](ryobi_gdo_local/DOCS.md).
 
 ### Docker
