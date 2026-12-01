@@ -16,7 +16,7 @@ version: "3.8"
 services:
   ryobi-local-server:
     # Prebuilt multi-arch image from GitHub Actions. Pin a release with
-    # RYOBI_IMAGE_TAG=1.3.0 (or a commit SHA) to stay on, or roll back to,
+    # RYOBI_IMAGE_TAG=1.3.1 (or a commit SHA) to stay on, or roll back to,
     # a known build. If the image cannot be pulled, Compose builds it from
     # this checkout instead; `docker compose up -d --build` forces that.
     image: ghcr.io/catduckgnaf/ryobi-local-server:${RYOBI_IMAGE_TAG:-latest}

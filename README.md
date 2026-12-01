@@ -99,10 +99,10 @@ export RYOBI_HOST_IP=192.168.x.x   # this machine's LAN address, not a container
 docker compose up -d
 ```
 
-Compose pulls the prebuilt image `ghcr.io/catduckgnaf/ryobi-local-server` (`linux/amd64` and `linux/arm64`), which is published from every push to `main`. Tags are `latest`, the release version (for example `1.3.0`) and the full commit SHA. To pin or roll back, set the tag before starting:
+Compose pulls the prebuilt image `ghcr.io/catduckgnaf/ryobi-local-server` (`linux/amd64` and `linux/arm64`), which is published from every push to `main`. Tags are `latest`, the release version (for example `1.3.1`) and the full commit SHA. To pin or roll back, set the tag before starting:
 
 ```bash
-export RYOBI_IMAGE_TAG=1.3.0
+export RYOBI_IMAGE_TAG=1.3.1
 docker compose pull && docker compose up -d
 ```
 

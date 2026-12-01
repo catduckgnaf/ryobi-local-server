@@ -219,3 +219,30 @@ async def test_only_captured_commands_are_forwarded(module, attr, value, encoded
     assert device.door_state == "0"
     assert device.fan_speed == 0
     assert device.vacation_mode is initial_vacation_mode
+
+
+async def test_position_only_updates_broadcast_without_disk_write(tmp_path, monkeypatch):
+    from server import state
+
+    monkeypatch.setattr(state, "_STATE_FILE", str(tmp_path / "state.json"))
+    store = StateStore()
+    device = GarageDoorState(device_id="fixture")
+    store.add_device(device)
+    ha = Socket()
+    store.add_ws_client(ha)
+    writes = []
+    real_persist = store._persist
+
+    async def counting_persist():
+        writes.append(1)
+        await real_persist()
+
+    monkeypatch.setattr(store, "_persist", counting_persist)
+
+    await store.update_state("fixture", {"door_position": 40, "max_door_position": 81})
+    assert (device.door_position, device.max_door_position) == (40, 81)
+    assert writes == []
+    assert ha.messages[-1]["method"] == "wskAttributeUpdateNtfy"
+
+    await store.update_state("fixture", {"door_position": 81, "door_state": "1"})
+    assert writes == [1]

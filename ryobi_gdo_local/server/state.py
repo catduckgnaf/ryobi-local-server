@@ -22,6 +22,8 @@ from .models import GarageDoorState, fan_module_keys
 LOGGER = logging.getLogger(__name__)
 
 _STATE_FILE = os.environ.get("STATE_FILE", "ryobi_state.json")
+# Live travel readings are not saved, so changing only these skips the disk write.
+_UNPERSISTED_FIELDS = frozenset({"door_position", "max_door_position"})
 
 
 class StateStore:
@@ -206,18 +208,22 @@ class StateStore:
                 return False
 
             changed = False
+            persist = False
             for key, value in updates.items():
                 if hasattr(device, key):
                     old = getattr(device, key)
                     if old != value:
                         setattr(device, key, value)
                         changed = True
+                        persist = persist or key not in _UNPERSISTED_FIELDS
                         LOGGER.debug("State change [%s] %s: %s -> %s", device_id, key, old, value)
                 else:
                     LOGGER.warning("Unknown state field '%s' for device %s", key, device_id)
 
             if changed:
-                await self._persist()
+                # The opener reports position about every 1.5 s while moving.
+                if persist:
+                    await self._persist()
                 await self._broadcast(device)
 
         return True

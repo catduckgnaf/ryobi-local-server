@@ -1,3 +1,12 @@
+## 1.3.1 (2026-12-01)
+
+- New: Vacation Mode works locally, both ways. The opener's keypad lock state is decoded from byte 10 of the module 5 / port 7 status frame, and on/off commands are sent as `Af////8=` and `AP////8=`, captured from the Ryobi cloud with opener confirmation. Decoded and contributed by @baroldgene in #20. Thank you, Barry!
+- New: Live door position and the opener's stored upper travel limit are decoded (byte 7 and byte 9 of the same frame) and published as `doorPosition` and `maxDoorPosition`, so the `ryobi_gdo` 1.0.1 Current Position, Percent Open and Max Door Position sensors work in local mode. Decoded and contributed by @baroldgene in #21. Thank you again, Barry!
+- Fix: Position is no longer restored from an old snapshot at startup (older snapshots stored the wrong byte); the server waits for fresh telemetry instead. Position starts unknown rather than a made-up default.
+- Position-only updates (about every 1.5 seconds while the door moves) are still pushed to Home Assistant but no longer rewrite the state file each time.
+- Tests: offline tests cover the new decoding, sparse `0xfe`/`0xff` frames, the captured Vacation Mode frames and position-only updates.
+- Pair with `ryobi_gdo` 1.0.1 for the new position and Door Fault entities.
+
 ## 1.3.0 (2026-11-30)
 
 - New: Motion and safety-beam (obstruction) telemetry are decoded in local mode, so the `ryobi_gdo` Motion and Safety Sensor entities now follow the opener. Both come from the module 5 / port 7 status frame: obstruction is byte 1 and motion is byte 13. Only 0 and 1 are applied; 0xfe (unchanged in a sparse frame) and other values are ignored. Captured and contributed by @baroldgene in #18. Thank you!
