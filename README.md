@@ -25,11 +25,12 @@ Requirements: the opener's trusted certificate and key in `opener_cert_pem` /
 `opener_key_pem` (a self-signed fallback is rejected by the opener), DNS for
 `tti.tiwiconnect.com` pointing at this server, and TCP 443 reachable.
 
-Light on/off and door open/close are sent on the physical socket as a 5 byte
+Light, door, and Vacation Mode commands are sent on the physical socket as a 5 byte
 `gdoModuleCommand` (`msgType 16, moduleType 5, portId 7`): light `/wH///8=` on,
 `/wD///8=` off; door `////Af8=` open (captured), `////AP8=` close (inferred from
-the open frame and the light 01/00 pattern; verified live 2026-11-01 23:09 ET). Vacation and
-fan commands are rejected rather than guessed. Door telemetry byte 5 uses the
+the open frame and the light 01/00 pattern; verified live 2026-11-01 23:09 ET).
+Vacation Mode uses `Af////8=` on and `AP////8=` off, captured from the Ryobi
+cloud with opener confirmation. Fan commands are rejected. Door telemetry byte 5 uses the
 cloud `doorState` enum (0 closed, 1 open, 2 closing, 3 opening, 4 fault).
 Telemetry, not command acknowledgement, updates state. Commands with no
 physical opener socket, or that cannot be delivered, return a JSON-RPC error
@@ -98,10 +99,10 @@ export RYOBI_HOST_IP=192.168.x.x   # this machine's LAN address, not a container
 docker compose up -d
 ```
 
-Compose pulls the prebuilt image `ghcr.io/catduckgnaf/ryobi-local-server` (`linux/amd64` and `linux/arm64`), which is published from every push to `main`. Tags are `latest`, the release version (for example `1.3.0`) and the full commit SHA. To pin or roll back, set the tag before starting:
+Compose pulls the prebuilt image `ghcr.io/catduckgnaf/ryobi-local-server` (`linux/amd64` and `linux/arm64`), which is published from every push to `main`. Tags are `latest`, the release version (for example `1.3.1`) and the full commit SHA. To pin or roll back, set the tag before starting:
 
 ```bash
-export RYOBI_IMAGE_TAG=1.3.0
+export RYOBI_IMAGE_TAG=1.3.1
 docker compose pull && docker compose up -d
 ```
 

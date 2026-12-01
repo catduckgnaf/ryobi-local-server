@@ -22,6 +22,8 @@ from .models import GarageDoorState, fan_module_keys
 LOGGER = logging.getLogger(__name__)
 
 _STATE_FILE = os.environ.get("STATE_FILE", "ryobi_state.json")
+# Live travel readings are not saved, so changing only these skips the disk write.
+_UNPERSISTED_FIELDS = frozenset({"door_position", "max_door_position"})
 
 
 class StateStore:
@@ -99,8 +101,13 @@ class StateStore:
                     # 2 -> closed 0 (position 94 -> 0).
                     updates["door_state"] = (
                         str(data[5]) if data[5] in (0, 1, 2, 3, 4) else "unknown")
-                if data[9] != 0xfe:
-                    updates["door_position"] = data[9]
+                # Live position and the opener's stored upper travel limit.
+                if data[7] not in (0xfe, 0xff):
+                    updates["door_position"] = data[7]
+                if 0 < data[9] < 0xfe:
+                    updates["max_door_position"] = data[9]
+                if data[10] in (0, 1):
+                    updates["vacation_mode"] = bool(data[10])
                 if data[13] in (0, 1):
                     updates["motion"] = bool(data[13])
             elif raw_params.get("moduleType") == 6 and raw_params.get("portId") == 8 and len(data) == 1:
@@ -201,18 +208,22 @@ class StateStore:
                 return False
 
             changed = False
+            persist = False
             for key, value in updates.items():
                 if hasattr(device, key):
                     old = getattr(device, key)
                     if old != value:
                         setattr(device, key, value)
                         changed = True
+                        persist = persist or key not in _UNPERSISTED_FIELDS
                         LOGGER.debug("State change [%s] %s: %s -> %s", device_id, key, old, value)
                 else:
                     LOGGER.warning("Unknown state field '%s' for device %s", key, device_id)
 
             if changed:
-                await self._persist()
+                # The opener reports position about every 1.5 s while moving.
+                if persist:
+                    await self._persist()
                 await self._broadcast(device)
 
         return True
@@ -346,6 +357,11 @@ class StateStore:
                     # and light uses 01 on / 00 off in byte 1, so CLOSE is byte 3 = 0.
                     # Matches the JSON doorCommand 0 = close used by ryobi_gdo.
                     encoded = "////AP8="
+            elif module == "garageDoor" and attr == "vacationMode":
+                if value in (True, 1, "1", "true", "on"):
+                    encoded = "Af////8="
+                elif value in (False, 0, "0", "false", "off"):
+                    encoded = "AP////8="
             if encoded is None:
                 LOGGER.warning("Uncaptured physical command rejected: %s.%s", module, attr)
                 return False
@@ -450,8 +466,6 @@ class StateStore:
                 data[device_id] = {
                     "device_name": dev.device_name,
                     "door_state": dev.door_state,
-                    "door_position": dev.door_position,
-                    "max_door_position": dev.max_door_position,
                     "motor_status": dev.motor_status,
                     "light_state": dev.light_state,
                     "battery_level": dev.battery_level,
@@ -491,6 +505,9 @@ class StateStore:
                     )
                     continue
                 for field_name, value in saved.items():
+                    # Older snapshots mixed up these fields. Wait for fresh telemetry.
+                    if field_name in ("door_position", "max_door_position"):
+                        continue
                     if field_name == "modules" and isinstance(value, dict) and value:
                         dev.modules.update(value)
                     elif hasattr(dev, field_name) and field_name not in ("device_id", "modules"):

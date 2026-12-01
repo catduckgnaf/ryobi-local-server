@@ -198,7 +198,21 @@ Verified 2026-11-01 on a GD200 (firmware 1.0.7) with no Ryobi cloud. "Telemetry"
 | Camera | possibly 7 / 9 | No (also broken on cloud); see [#17](https://github.com/catduckgnaf/ryobi-local-server/issues/17) | No |
 | Motion | 5 / 7 | Detected and cleared, captured on 2026-11-30 | n/a |
 | Safety beam | 5 / 7 | Blocked and cleared with the door stationary and open, captured on 2026-11-30 | n/a |
-| Vacation mode, microphone | unknown | No | Rejected |
+| Vacation mode | 5 / 7 | Wall keypad lock state, captured on 2026-12-01 | On and off, captured from the Ryobi cloud with opener confirmation |
+| Microphone | unknown | No | Rejected |
+
+The GD200 reports raw door position in byte index 7 of its 14-byte status
+reports. During travel, the captured opener sent a new reading about every
+1.5 seconds. The readings are raw travel units. Byte index 9 reports the
+stored upper limit as `maxDoorPosition`, which can vary by installation.
+The server waits for fresh position telemetry after startup. The counter
+reads 0 when closed, but it can settle a unit off (1 when closed, or one past
+the stored limit when open), so `ryobi_gdo` reports 0% whenever the door
+state is closed and caps the percentage at 100%.
+
+Door state 4 (fault) is reported when the safety beam is blocked while the
+door is closing; the opener then reverses. `ryobi_gdo` shows it as the Door
+Fault entity until the door next closes.
 
 Rejected commands return an error and change nothing. They are not guessed. Mapping the rest is tracked in the GitHub issues.
 
