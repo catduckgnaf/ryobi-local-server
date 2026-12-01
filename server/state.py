@@ -101,6 +101,8 @@ class StateStore:
                         str(data[5]) if data[5] in (0, 1, 2, 3, 4) else "unknown")
                 if data[9] != 0xfe:
                     updates["door_position"] = data[9]
+                if data[10] in (0, 1):
+                    updates["vacation_mode"] = bool(data[10])
                 if data[13] in (0, 1):
                     updates["motion"] = bool(data[13])
             elif raw_params.get("moduleType") == 6 and raw_params.get("portId") == 8 and len(data) == 1:
@@ -346,6 +348,11 @@ class StateStore:
                     # and light uses 01 on / 00 off in byte 1, so CLOSE is byte 3 = 0.
                     # Matches the JSON doorCommand 0 = close used by ryobi_gdo.
                     encoded = "////AP8="
+            elif module == "garageDoor" and attr == "vacationMode":
+                if value in (True, 1, "1", "true", "on"):
+                    encoded = "Af////8="
+                elif value in (False, 0, "0", "false", "off"):
+                    encoded = "AP////8="
             if encoded is None:
                 LOGGER.warning("Uncaptured physical command rejected: %s.%s", module, attr)
                 return False

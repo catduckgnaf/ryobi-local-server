@@ -198,7 +198,8 @@ Verified 2026-11-01 on a GD200 (firmware 1.0.7) with no Ryobi cloud. "Telemetry"
 | Camera | possibly 7 / 9 | No (also broken on cloud); see [#17](https://github.com/catduckgnaf/ryobi-local-server/issues/17) | No |
 | Motion | 5 / 7 | Detected and cleared, captured on 2026-11-30 | n/a |
 | Safety beam | 5 / 7 | Blocked and cleared with the door stationary and open, captured on 2026-11-30 | n/a |
-| Vacation mode, microphone | unknown | No | Rejected |
+| Vacation mode | 5 / 7 | Wall keypad lock state, captured on 2026-12-01 | On and off, captured from the Ryobi cloud with opener confirmation |
+| Microphone | unknown | No | Rejected |
 
 Rejected commands return an error and change nothing. They are not guessed. Mapping the rest is tracked in the GitHub issues.
 
