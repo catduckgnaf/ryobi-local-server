@@ -59,6 +59,7 @@ async def test_captured_light_status_reaches_ha(tmp_path, monkeypatch):
 
 @pytest.mark.parametrize("offset,field,other_field,attribute", [
     (1, "safety", "motion", "sensorFlag"),
+    (10, "vacation_mode", "safety", "vacationMode"),
     (13, "motion", "safety", "motionSensor"),
 ])
 async def test_captured_sensor_transitions_reach_ha(
@@ -164,12 +165,15 @@ async def test_wifi_push_updates_state(tmp_path, monkeypatch):
     ("garageDoor", "doorState", "0", "////AP8="),
     ("garageDoor", "doorCommand", 0, "////AP8="),
     ("garageDoor", "doorCommand", 1, "////Af8="),
-    ("garageDoor", "vacationMode", True, None),
+    ("garageDoor", "vacationMode", 1, "Af////8="),
+    ("garageDoor", "vacationMode", 0, "AP////8="),
+    ("garageDoor", "vacationMode", 2, None),
     ("fan", "speed", 3, None),
 ])
 async def test_only_captured_commands_are_forwarded(module, attr, value, encoded):
     store = StateStore()
-    device = GarageDoorState(device_id="fixture")
+    initial_vacation_mode = attr == "vacationMode" and value == 0
+    device = GarageDoorState(device_id="fixture", vacation_mode=initial_vacation_mode)
     store.add_device(device)
     socket = Socket()
     store.register_device_ws("fixture", socket)
@@ -177,6 +181,10 @@ async def test_only_captured_commands_are_forwarded(module, attr, value, encoded
     assert result is (encoded is not None)
     assert len(socket.messages) == (1 if encoded else 0)
     if encoded:
-        assert socket.messages[0]["params"]["moduleMsg"] == encoded
+        assert socket.messages[0]["params"] == {
+            "msgType": 16, "moduleType": 5, "portId": 7,
+            "moduleMsg": encoded, "topic": "fixture",
+        }
     assert device.door_state == "0"
     assert device.fan_speed == 0
+    assert device.vacation_mode is initial_vacation_mode
