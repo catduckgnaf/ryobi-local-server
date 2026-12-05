@@ -11,6 +11,7 @@ Addresses [issue #65](https://github.com/catduckgnaf/ryobi_gdo/issues/65) — _"
 | Mode | Cloud needed | Status |
 |---|---|---|
 | `local` (recommended) | **No** | Verified on catduck's hardware 2026-11-01: opener authorized locally on connect, light on/off round trip confirmed by the opener's own `srvSetModuleStatus` telemetry, HA shows `Local Server`. |
+| `local` + `cloud_mirror: true` (beta) | **No** for local control; the Ryobi app needs it | Off by default. Local control as above, plus a best-effort session to Ryobi so the app keeps working. See [Cloud mirror](#cloud-mirror-beta-off-by-default). Not yet confirmed on hardware. |
 | `takeover` | Yes, at every reconnect | Cloud-first authorization ordering fixed in 1.2.6 (#13). Not re-tested live after the fix. |
 | `cloud` / `cloud_relay: true` | Yes, always | Capture/diagnostic only. The opener talks to Ryobi; HA commands do not reach it. |
 | `auto` | Depends | `cloud` when `cloud_relay` is on, otherwise `local`. |
@@ -189,6 +190,24 @@ Do not also point the router at this add-on. One DNS, one rewrite.
 ### Cloud polling
 
 Leave `cloud_poll: false`. If you turn it on, this server process must still resolve `tti.tiwiconnect.com` to Ryobi's public address while every other device resolves it to you. The Compose file gives the application container `1.1.1.1` and `8.8.8.8` for that reason. A router that intercepts every DNS query makes that split impossible. Leave cloud polling off in that case.
+
+### Cloud mirror (beta, off by default)
+
+`cloud_mirror: true` keeps the Ryobi app working while the opener stays local (#25). It only applies to `opener_mode: local` and is ignored in every other mode. With it off (the default) nothing changes: the server never contacts Ryobi for the opener.
+
+With it on:
+
+1. The opener attaches to this server exactly as in `local` mode. Home Assistant control does not depend on the cloud.
+2. The server also opens its own session to `wss://tti.tiwiconnect.com/api/wsrpc` with the opener's `x-tc-*` headers and keeps it open.
+3. Everything the opener reports is copied up to that session, so the app shows the real door, light and sensor state.
+4. App commands (`gdoModuleCommand`) that the cloud sends down are passed to the opener unchanged. Replies to them go back up; replies to Home Assistant commands stay local.
+5. If the cloud is down, refuses the session, or is slow, the mirror logs it and retries with backoff (5 s, doubling to 5 minutes). It never closes or blocks the opener's local session; when the cloud falls behind, telemetry for it is dropped rather than queued.
+
+`cloud_mirror_status_only: true` sends status up but drops every app command, so only Home Assistant can move the door.
+
+The server must reach Ryobi's real address. The add-on and the Compose file already resolve it past your DNS rewrite (`TTI_CLOUD_IP`, or `cloud_ip` in `config.yaml`). A LAN address is refused so the mirror can never connect to itself. `GET /api/devices/<id>` reports `cloud_mirror.connected` and `last_error` while the option is on, and the `ryobi_gdo` integration (1.0.2 and later) shows them on its Cloud Mirror sensor.
+
+Beta: whether Ryobi's cloud accepts a server-made session while the opener itself is not connected to it has not been confirmed on hardware yet. Local control is unaffected either way. Docker: set `RYOBI_CLOUD_MIRROR=true` (and optionally `RYOBI_CLOUD_MIRROR_STATUS_ONLY=true`) or add the keys to `config.yaml`.
 
 ---
 

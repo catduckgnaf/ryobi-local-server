@@ -121,8 +121,21 @@ def _load_config(config_path: str) -> dict:
         config["cloud_poll"] = os.environ["RYOBI_CLOUD_POLL"].lower() not in ("false", "0", "no")
     if os.environ.get("RYOBI_POLL_INTERVAL"):
         config["poll_interval"] = int(os.environ["RYOBI_POLL_INTERVAL"])
+    # Beta, off unless explicitly turned on: local control plus a cloud mirror.
+    for key, env in (("cloud_mirror", "RYOBI_CLOUD_MIRROR"),
+                     ("cloud_mirror_status_only", "RYOBI_CLOUD_MIRROR_STATUS_ONLY")):
+        if os.environ.get(env):
+            config[key] = os.environ[env].lower() in ("true", "1", "yes", "on")
+        config[key] = config.get(key) is True
 
     config["opener_mode"] = opener_mode(config)
+    if config["cloud_mirror"] and config["opener_mode"] != "local":
+        LOGGER.warning("cloud_mirror only applies to opener_mode local; ignoring it in %s mode",
+                       config["opener_mode"])
+        config["cloud_mirror"] = False
+    elif config["cloud_mirror"]:
+        LOGGER.info("Cloud mirror (beta) is on%s", " in status-only mode"
+                    if config["cloud_mirror_status_only"] else "")
     config["cloud_ip"] = os.environ.get("TTI_CLOUD_IP", config.get("cloud_ip", ""))
     if config["opener_mode"] in ("cloud", "takeover"):
         try:

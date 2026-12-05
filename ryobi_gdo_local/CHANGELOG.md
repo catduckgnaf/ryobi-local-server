@@ -1,3 +1,10 @@
+## 1.3.2
+
+- New (beta, off by default): `cloud_mirror` keeps the Ryobi app working while the opener stays local (#25). The opener attaches locally exactly as in `local` mode; the server also keeps its own session to Ryobi with the opener's headers, copies status up and passes app commands down. A cloud failure is logged and retried with backoff and never touches local control. `cloud_mirror_status_only` sends status but ignores app commands. Ignored outside `local` mode.
+- `GET /api/devices/<id>` adds a `cloud_mirror` block (connected, last error) only while the option is on; with it off the response is unchanged.
+- Pair with `ryobi_gdo` 1.0.2 for the Cloud Mirror diagnostic sensor. Older integrations keep working and simply do not show it.
+- Not yet confirmed on hardware. With the option off nothing changes; every existing test passes unchanged, and 29 new offline tests cover the default-off paths, cloud outages, refusals, slow clouds and command routing.
+
 ## 1.3.1 (2026-12-01)
 
 - New: Vacation Mode works locally, both ways. The opener's keypad lock state is decoded from byte 10 of the module 5 / port 7 status frame, and on/off commands are sent as `Af////8=` and `AP////8=`, captured from the Ryobi cloud with opener confirmation. Decoded and contributed by @baroldgene in #20. Thank you, Barry!

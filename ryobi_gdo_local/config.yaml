@@ -34,6 +34,8 @@ options:
   fan_ports: ""
   cloud_relay: false
   opener_mode: auto
+  cloud_mirror: false
+  cloud_mirror_status_only: false
 schema:
   device_id: "str"
   device_name: "str"
@@ -48,3 +50,5 @@ schema:
   opener_key_pem: "password?"
   cloud_relay: "bool?"
   opener_mode: "list(auto|cloud|takeover|local)?"
+  cloud_mirror: "bool?"
+  cloud_mirror_status_only: "bool?"

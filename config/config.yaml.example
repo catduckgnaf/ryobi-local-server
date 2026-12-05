@@ -49,6 +49,17 @@ cloud_poll: false
 poll_interval: 30   # seconds (used only if cloud_poll: true)
 
 # ---------------------------------------------------------------------------
+# Cloud mirror (beta) — OFF by default. Only used with opener_mode: local.
+#
+# true keeps the Ryobi app working while the opener stays local: the server
+# also holds a session to Ryobi, copies status up and passes app commands
+# down. A cloud failure never affects local control. Needs Ryobi's real
+# address (TTI_CLOUD_IP or cloud_ip); a LAN address is refused.
+# ---------------------------------------------------------------------------
+cloud_mirror: false
+cloud_mirror_status_only: false   # true = app sees status but cannot command
+
+# ---------------------------------------------------------------------------
 # Command webhook (HIGHLY RECOMMENDED for full local control)
 #
 # When Home Assistant sends an open/close/light command via WebSocket,

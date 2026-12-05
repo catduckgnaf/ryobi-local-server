@@ -123,11 +123,26 @@ def make_device_detail_handler(store: StateStore):
                 headers={"X-Server": "Ryobi-Local-Server"},
             )
         return web.json_response(
-            {"result": [device.build_device_result()], "server_type": "local", "local_server": True},
+            {"result": [device.build_device_result()], "server_type": "local", "local_server": True,
+             **_cloud_mirror_field(store, device_id)},
             headers={"X-Server": "Ryobi-Local-Server"},
         )
 
     return handle_device_detail
+
+
+def _cloud_mirror_field(store: StateStore, device_id: str) -> dict[str, Any]:
+    """Report the optional cloud mirror; absent (unchanged response) when it is off."""
+    if not store.cloud_mirror_enabled:
+        return {}
+    status = store.mirror_status.get(device_id, {})
+    return {"cloud_mirror": {
+        "enabled": True,
+        "status_only": store.cloud_mirror_status_only,
+        "connected": bool(status.get("connected")),
+        "last_error": status.get("last_error"),
+        "since": status.get("since"),
+    }}
 
 
 def make_wsrpc_handler(store: StateStore, config: dict):
@@ -176,6 +191,7 @@ def make_wsrpc_handler(store: StateStore, config: dict):
         # The opener authenticates with x-tc-* headers on the upgrade; apps
         # and HA send srvWebSocketAuth instead.
         opener_id = request.headers.get("x-tc-varname", "")
+        mirror = None
         if opener_id:
             LOGGER.info(
                 "Opener %s connected (fw %s, transform %s)",
@@ -188,6 +204,8 @@ def make_wsrpc_handler(store: StateStore, config: dict):
                 # after that. Waiting for wskServerRegister deadlocks and the
                 # opener drops the session after ~20 seconds (#13).
                 await _authorize_opener(ws, opener_id)
+                if store.cloud_mirror_enabled:
+                    mirror = _start_cloud_mirror(ws, opener_id, request, store, config)
             else:
                 LOGGER.warning("Opener %s is not a configured device_id", opener_id)
         else:
@@ -197,6 +215,8 @@ def make_wsrpc_handler(store: StateStore, config: dict):
         try:
             async for msg in ws:
                 if msg.type == WSMsgType.TEXT and opener_id:
+                    if mirror is not None:
+                        mirror.from_opener(msg.data)
                     await _handle_opener_message(ws, msg.data, opener_id, store)
                 elif msg.type == WSMsgType.TEXT:
                     await _handle_ws_message(ws, msg.data, store, config)
@@ -205,6 +225,8 @@ def make_wsrpc_handler(store: StateStore, config: dict):
                 else:
                     LOGGER.debug("WS %s frame from %s: %r", msg.type.name, request.remote, msg.data)
         finally:
+            if mirror is not None:
+                await mirror.stop()
             store.unregister_device_ws(ws)
             store.remove_ws_client(ws)
             LOGGER.info("WebSocket client disconnected from %s", request.remote)
@@ -212,6 +234,26 @@ def make_wsrpc_handler(store: StateStore, config: dict):
         return ws
 
     return handle_wsrpc
+
+
+def _start_cloud_mirror(ws, opener_id: str, request: web.Request, store: StateStore, config: dict):
+    """Start the optional cloud mirror (beta). Any failure leaves local control alone."""
+    try:
+        from .mirror import CloudMirror
+
+        headers = {key.lower(): val for key, val in request.headers.items()
+                   if key.lower().startswith("x-tc-")}
+        mirror = CloudMirror(
+            ws, opener_id, headers,
+            cloud_ip=config.get("cloud_ip", ""),
+            allow_commands=not config.get("cloud_mirror_status_only", False),
+            status=store.mirror_status.setdefault(opener_id, {}),
+        )
+        mirror.start()
+        return mirror
+    except Exception as err:  # noqa: BLE001 - the mirror is optional
+        LOGGER.warning("Cloud mirror for %s not started: %s", opener_id, err)
+        return None
 
 
 async def _authorize_opener(ws: web.WebSocketResponse, opener_id: str) -> None:

@@ -42,6 +42,9 @@ async def create_app(config: dict[str, Any]) -> web.Application:
     """
     store = StateStore()
     store.require_physical = config.get("opener_mode") == "takeover"
+    store.cloud_mirror_enabled = (config.get("cloud_mirror") is True
+                                  and config.get("opener_mode") == "local")
+    store.cloud_mirror_status_only = config.get("cloud_mirror_status_only") is True
 
     # Register devices from config
     for dev_cfg in config.get("devices", []):
