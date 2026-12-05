@@ -233,6 +233,22 @@ export TTI_CLOUD_IP
 OPENER_MODE="$(bashio::config 'opener_mode' 'auto')"
 export OPENER_MODE
 
+# cloud_mirror (beta, off by default): the opener stays local and the server
+# also keeps a session to the Ryobi cloud so the Ryobi app keeps working.
+RYOBI_CLOUD_MIRROR=false
+RYOBI_CLOUD_MIRROR_STATUS_ONLY=false
+if bashio::config.true 'cloud_mirror'; then
+    RYOBI_CLOUD_MIRROR=true
+    if bashio::config.true 'cloud_mirror_status_only'; then
+        RYOBI_CLOUD_MIRROR_STATUS_ONLY=true
+    fi
+    if [ -z "${TTI_CLOUD_IP}" ]; then
+        bashio::log.warning "cloud_mirror is on but the Ryobi cloud address did not resolve; the mirror will keep retrying. Local control is unaffected."
+    fi
+    bashio::log.info "cloud_mirror (beta) is on (status only: ${RYOBI_CLOUD_MIRROR_STATUS_ONLY})"
+fi
+export RYOBI_CLOUD_MIRROR RYOBI_CLOUD_MIRROR_STATUS_ONLY
+
 # cloud_relay: pass the opener's session through to the real cloud and log it
 # (debug level) to learn the protocol.
 if bashio::config.true 'cloud_relay'; then

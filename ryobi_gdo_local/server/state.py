@@ -39,6 +39,10 @@ class StateStore:
         self._device_sockets: dict[str, Any] = {}
         self._lock = asyncio.Lock()
         self._takeover_sessions: set[str] = set()
+        # Optional cloud mirror (beta): device_id -> {connected, last_error, since}
+        self.mirror_status: dict[str, dict[str, Any]] = {}
+        self.cloud_mirror_enabled = False
+        self.cloud_mirror_status_only = False
         self.require_physical = False
 
     # ------------------------------------------------------------------

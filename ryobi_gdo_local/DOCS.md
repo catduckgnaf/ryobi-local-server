@@ -29,6 +29,8 @@ Install **Ryobi GDO Local Server**.
 | `fan_ports` | Leave empty for one fan. For a fan on port 2 and port 5, set `2,5`. The integration then shows Fan 2 and Fan 5. |
 | `opener_mode` | `local`. This controls the opener with no Ryobi cloud. Verified 2026-11-01. |
 | `cloud_relay` | **Off.** On relays the opener to Ryobi for protocol capture, and Home Assistant commands then do nothing. |
+| `cloud_mirror` | **Off** (beta). On keeps the Ryobi app working while the opener stays local: the add-on also holds a session to Ryobi, copies the opener's status up and passes app commands down. Home Assistant control never depends on it. Only used with `opener_mode` `local` (or `auto`). |
+| `cloud_mirror_status_only` | **Off.** With `cloud_mirror` on, sends status to the app but ignores app commands. |
 | `opener_cert_pem` / `opener_key_pem` | A certificate chain and key that chain to GlobalSign Root CA. See **Opener certificate** below. Without them the opener rejects TLS and never connects. Back them up: they are lost if the add-on is reinstalled. |
 
 Start the add-on. In the **Log** tab you want these lines:
