@@ -1,0 +1,38 @@
+{
+  "GDO_TEST001": {
+    "device_name": "Test Door",
+    "door_state": "0",
+    "motor_status": 1,
+    "light_state": false,
+    "battery_level": 85,
+    "wifi_rssi": null,
+    "safety": false,
+    "motion": false,
+    "vacation_mode": false,
+    "park_assist": false,
+    "bt_speaker": false,
+    "mic_status": false,
+    "inflator": false,
+    "ext_cord": true,
+    "fans": {},
+    "modules": {}
+  },
+  "GDO_TEST002": {
+    "device_name": "Test Door 2",
+    "door_state": "0",
+    "motor_status": 1,
+    "light_state": false,
+    "battery_level": null,
+    "wifi_rssi": null,
+    "safety": false,
+    "motion": false,
+    "vacation_mode": false,
+    "park_assist": false,
+    "bt_speaker": false,
+    "mic_status": false,
+    "inflator": false,
+    "ext_cord": true,
+    "fans": {},
+    "modules": {}
+  }
+}

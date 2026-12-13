@@ -1,3 +1,11 @@
+## Unreleased
+
+- Fix: Battery level is read as Ryobi defines it, a signed byte where -1 means no battery is fitted. Before, the opener's "no battery" value (`0xff`) was dropped and Home Assistant kept showing an old 0% or 100%. Confirmed live: `0xff` with no battery, `0x64` (100) the moment a charged battery went in, sent straight away without a reconnect (#15).
+- Fix: Battery and Wi-Fi signal are no longer invented. With nothing reported yet the server publishes no value instead of 100% and -55 dBm, and a battery level saved before a restart is not restored (the opener re-sends it on connect).
+- New: The opener's Wi-Fi SSID and IP address from `wifiClientStatusSet` are published on the Wi-Fi module next to the signal (#16). The opener sends this only when it connects, so the signal is the value at the last connect.
+- Dashboard shows "No battery" instead of -1%.
+- Pair with `ryobi_gdo` 1.0.4 to show "no battery" as unavailable and the SSID and IP as attributes. Older integrations show -1 for no battery.
+
 ## 1.3.2
 
 - New (beta, off by default): `cloud_mirror` keeps the Ryobi app working while the opener stays local (#25). The opener attaches locally exactly as in `local` mode; the server also keeps its own session to Ryobi with the opener's headers, copies status up and passes app commands down. A cloud failure is logged and retried with backoff and never touches local control. `cloud_mirror_status_only` sends status but ignores app commands. Ignored outside `local` mode.

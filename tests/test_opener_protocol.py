@@ -145,6 +145,7 @@ async def test_position_waits_for_live_telemetry_after_restart(tmp_path, monkeyp
     monkeypatch.setattr(state, "_STATE_FILE", str(state_file))
     state_file.write_text(json.dumps({"fixture": {
         "door_position": 81, "max_door_position": 93, "light_state": True,
+        "battery_level": 100,
     }}))
     store = StateStore()
     device = GarageDoorState(device_id="fixture")
@@ -154,10 +155,14 @@ async def test_position_waits_for_live_telemetry_after_restart(tmp_path, monkeyp
     assert device.light_state is True
     assert device.door_position is None
     assert device.max_door_position is None
+    assert device.battery_level is None
 
 
 @pytest.mark.parametrize("module_type,port,data,field,expected", [
     (6, 8, b"\x64", "battery_level", 100),
+    # Captured live 2026-12-13 ET with no battery fitted: signed -1, "no battery".
+    (6, 8, b"\xff", "battery_level", -1),
+    (6, 8, b"\x32", "battery_level", 50),
     (1, 3, b"\x01", "park_assist", True),
 ])
 async def test_captured_accessory_status(module_type, port, data, field, expected, tmp_path, monkeypatch):
@@ -189,6 +194,10 @@ async def test_wifi_push_updates_state(tmp_path, monkeypatch):
     }), "fixture", store)
     assert device.wifi_rssi == -68
     assert getattr(device, "wifi_ssid", None) == "fixture-network"
+    assert device.wifi_ip == "192.0.2.10"
+    wifi = next(v for k, v in device.build_device_type_map().items() if k.startswith("wifiModule"))
+    assert wifi["at"]["ssid"]["value"] == "fixture-network"
+    assert wifi["at"]["ipAddr"]["value"] == "192.0.2.10"
 
 
 @pytest.mark.parametrize("module,attr,value,encoded", [
@@ -246,3 +255,26 @@ async def test_position_only_updates_broadcast_without_disk_write(tmp_path, monk
 
     await store.update_state("fixture", {"door_position": 81, "door_state": "1"})
     assert writes == [1]
+
+
+@pytest.mark.parametrize("data", [b"\x65", b"\x80", b"\xfe"])
+async def test_battery_out_of_range_is_ignored(data, tmp_path, monkeypatch):
+    from server import state
+
+    monkeypatch.setattr(state, "_STATE_FILE", str(tmp_path / "state.json"))
+    store = StateStore()
+    device = GarageDoorState(device_id="fixture", battery_level=75)
+    store.add_device(device)
+    await store.handle_device_push("fixture", {
+        "msgType": 17, "moduleType": 6, "portId": 8,
+        "moduleMsg": base64.b64encode(data).decode(),
+    })
+    assert device.battery_level == 75
+
+
+def test_unknown_battery_and_rssi_are_not_invented():
+    dtm = GarageDoorState(device_id="fixture").build_device_type_map()
+    charger = next(v for k, v in dtm.items() if k.startswith("backupCharger"))
+    wifi = next(v for k, v in dtm.items() if k.startswith("wifiModule"))
+    assert charger["at"]["chargeLevel"]["value"] is None
+    assert wifi["at"]["rssi"]["value"] is None

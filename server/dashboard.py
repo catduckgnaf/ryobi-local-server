@@ -203,7 +203,7 @@ function renderState(data) {
       <div class="label">Microphone</div>
       <div class="value ${micOn ? 'door-open':'light-off'}">${micOn ? 'Enabled':'Disabled'}</div>
     </div>
-    ${data.battery_level != null ? `<div class="state-item"><div class="label">Battery</div><div class="value">${data.battery_level}%</div></div>` : ''}
+    ${data.battery_level != null ? `<div class="state-item"><div class="label">Battery</div><div class="value">${data.battery_level < 0 ? 'No battery' : data.battery_level + '%'}</div></div>` : ''}
     ${data.wifi_rssi != null ? `<div class="state-item"><div class="label">WiFi RSSI</div><div class="value">${data.wifi_rssi} dBm</div></div>` : ''}
     <div class="state-item">
       <div class="label">Safety Sensor</div>
