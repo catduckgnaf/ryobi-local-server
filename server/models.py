@@ -27,6 +27,10 @@ def fan_module_keys(modules: dict[str, Any] | None) -> list[str]:
     return found
 
 
+# Ryobi's backupCharger chargeLevel value for "no battery" (enum min -1).
+NO_BATTERY = -1
+
+
 @dataclass
 class GarageDoorState:
     """Current state of a single garage door / GDO device."""
@@ -44,9 +48,14 @@ class GarageDoorState:
 
     # Accessory states
     light_state: bool = False
-    battery_level: int | None = 100    # percentage, default 100 for backup charger
+    # Percent, -1 (NO_BATTERY) when the opener says no battery is fitted,
+    # None until the opener reports. Never a made-up default.
+    battery_level: int | None = None
     wifi_ssid: str | None = None
-    wifi_rssi: int | None = -55        # dBm, default strong signal
+    # dBm. The opener sends wifiClientStatusSet only when it connects, so this
+    # is the signal at its last connect, not a live reading.
+    wifi_rssi: int | None = None
+    wifi_ip: str | None = None
     safety: bool = False                # safety sensor blocked
     motion: bool = False                # motion sensor
     vacation_mode: bool = False
@@ -76,6 +85,8 @@ class GarageDoorState:
             "light_state": self.light_state,
             "battery_level": self.battery_level,
             "wifi_rssi": self.wifi_rssi,
+            "wifi_ssid": self.wifi_ssid,
+            "wifi_ip": self.wifi_ip,
             "safety": self.safety,
             "motion": self.motion,
             "vacationMode": self.vacation_mode,
@@ -128,7 +139,7 @@ class GarageDoorState:
         charger_key = (self.modules or {}).get("backupCharger", "backupCharger_8")
         dtm[charger_key] = {
             "at": {
-                "chargeLevel": {"value": self.battery_level if self.battery_level is not None else 100},
+                "chargeLevel": {"value": self.battery_level},
             }
         }
 
@@ -136,7 +147,9 @@ class GarageDoorState:
         wifi_key = (self.modules or {}).get("wifiModule", "wifiModule_9")
         dtm[wifi_key] = {
             "at": {
-                "rssi": {"value": self.wifi_rssi if self.wifi_rssi is not None else -55},
+                "rssi": {"value": self.wifi_rssi},
+                "ssid": {"value": self.wifi_ssid},
+                "ipAddr": {"value": self.wifi_ip},
             }
         }
 

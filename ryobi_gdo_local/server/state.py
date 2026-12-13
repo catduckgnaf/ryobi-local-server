@@ -17,7 +17,7 @@ from typing import Any
 
 import aiofiles
 
-from .models import GarageDoorState, fan_module_keys
+from .models import NO_BATTERY, GarageDoorState, fan_module_keys
 
 LOGGER = logging.getLogger(__name__)
 
@@ -115,8 +115,12 @@ class StateStore:
                 if data[13] in (0, 1):
                     updates["motion"] = bool(data[13])
             elif raw_params.get("moduleType") == 6 and raw_params.get("portId") == 8 and len(data) == 1:
-                if data[0] <= 100:
-                    updates["battery_level"] = data[0]
+                # Ryobi's chargeLevel is a signed byte, min -1. Confirmed live
+                # 2026-12-13 ET: 0xff (-1) with no battery fitted, 0x64 (100)
+                # the moment a charged battery went in.
+                level = data[0] - 256 if data[0] > 127 else data[0]
+                if level == NO_BATTERY or 0 <= level <= 100:
+                    updates["battery_level"] = level
             elif raw_params.get("moduleType") == 1 and raw_params.get("portId") == 3 and data:
                 if data[0] in (0, 1):
                     updates["park_assist"] = bool(data[0])
@@ -155,7 +159,9 @@ class StateStore:
 
             elif "backupCharger" in key:
                 if attr in ("chargeLevel", "batteryLevel"):
-                    updates["battery_level"] = int(val)
+                    level = int(val)
+                    if level == NO_BATTERY or 0 <= level <= 100:
+                        updates["battery_level"] = level
 
             elif "wifiModule" in key:
                 if attr == "rssi":
@@ -510,7 +516,9 @@ class StateStore:
                     continue
                 for field_name, value in saved.items():
                     # Older snapshots mixed up these fields. Wait for fresh telemetry.
-                    if field_name in ("door_position", "max_door_position"):
+                    # Battery is re-sent by the opener on every connect; an old
+                    # value could say a battery is fitted after it was removed.
+                    if field_name in ("door_position", "max_door_position", "battery_level"):
                         continue
                     if field_name == "modules" and isinstance(value, dict) and value:
                         dev.modules.update(value)

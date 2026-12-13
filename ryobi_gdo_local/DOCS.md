@@ -202,8 +202,8 @@ Verified 2026-11-01 on a GD200 (firmware 1.0.7) with no Ryobi cloud. "Telemetry"
 |---|---|---|---|
 | Cover (door) | 5 / 7 | Yes: closed, open, closing, opening, fault, position | Open and close, verified live |
 | Light switch | 5 / 7 | Yes | On and off, verified live |
-| Battery sensor | 6 / 8 | Received, but the value is unverified (always 100); see [#15](https://github.com/catduckgnaf/ryobi-local-server/issues/15) | n/a |
-| Wi-Fi signal sensor | `wifiClientStatusSet` | Yes, but only seen at connect, so it may be stale; see [#16](https://github.com/catduckgnaf/ryobi-local-server/issues/16) | n/a |
+| Battery sensor | 6 / 8 | Yes. One signed byte: -1 (`0xff`) means no battery is fitted, otherwise the charge in percent (Ryobi reports 0, 25, 50, 75 or 100). Sent when the battery changes and on every connect. Verified live by removing and inserting a battery; see [#15](https://github.com/catduckgnaf/ryobi-local-server/issues/15) | n/a |
+| Wi-Fi signal sensor | `wifiClientStatusSet` | Yes, but the opener sends it only when it connects, so the value is the signal at the last connect. SSID and IP address are passed on as well; see [#16](https://github.com/catduckgnaf/ryobi-local-server/issues/16) | n/a |
 | Server connection sensors | add-on link | Yes | n/a |
 | Park assist (binary sensor and switch) | 1 / 3 | Yes (on/off) | Rejected, not captured |
 | Bluetooth speaker | 2 / 2 | Opener sends it, not decoded | Rejected |

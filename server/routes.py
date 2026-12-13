@@ -296,6 +296,8 @@ async def _handle_opener_message(
             updates["wifi_rssi"] = params["rssi"]
         if isinstance(params.get("ssid"), str):
             updates["wifi_ssid"] = params["ssid"]
+        if isinstance(params.get("ipAddr"), str):
+            updates["wifi_ip"] = params["ipAddr"]
         if updates:
             await store.update_state(opener_id, updates)
         LOGGER.info(
