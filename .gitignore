@@ -1,0 +1,7 @@
+# Python bytecode and caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Runtime state written by the server and by test runs (STATE_FILE default)
+ryobi_state.json
