@@ -1,4 +1,4 @@
-## Unreleased
+## 1.3.3
 
 - Fix: Battery level is read as Ryobi defines it, a signed byte where -1 means no battery is fitted. Before, the opener's "no battery" value (`0xff`) was dropped and Home Assistant kept showing an old 0% or 100%. Confirmed live: `0xff` with no battery, `0x64` (100) the moment a charged battery went in, sent straight away without a reconnect (#15).
 - Fix: Battery and Wi-Fi signal are no longer invented. With nothing reported yet the server publishes no value instead of 100% and -55 dBm, and a battery level saved before a restart is not restored (the opener re-sends it on connect).
